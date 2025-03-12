@@ -8,8 +8,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -18,6 +22,9 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import com.aman.darkcomm.R
+import com.aman.darkcomm.ui.theme.NeonCyan
+import com.aman.darkcomm.ui.theme.NeonGreen
+import com.aman.darkcomm.ui.theme.NeonRedOrange
 
 @Composable
 fun SplashScreen(navController: NavController) {
@@ -83,13 +90,30 @@ fun HackerMatrixEffect() {
         )
     )
 
+    val gradientBrush = Brush.linearGradient(
+        colors = listOf(
+            NeonCyan,      // Start with Cyan
+            NeonGreen,     // Transition to Green
+            NeonRedOrange, // Add a fiery contrast
+            Color.Magenta, // Cyberpunk-style purple
+            Color.Blue,    // Deep blue for depth
+            NeonCyan       // End with Cyan (same as start for smooth looping)
+        ),
+        start = Offset(0f, 0f),
+        end = Offset(700f, 700f) // Extended for a broader blend
+    )
+
+
     Text(
         text = randomChars,
         fontSize = 18.sp,
-        color = Color.Green.copy(alpha = alphaAnimation),
-        modifier = Modifier.padding(top = 10.dp)
+        style = TextStyle(brush = gradientBrush),
+        modifier = Modifier
+            .padding(top = 10.dp)
+            .alpha(alphaAnimation) // Apply fading effect
     )
 }
+
 
 // Function to generate static random characters (prevents flickering)
 fun generateMatrixText(): String {

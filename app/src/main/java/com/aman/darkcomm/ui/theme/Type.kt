@@ -1,16 +1,15 @@
 package com.aman.darkcomm.ui.theme
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.TextStyle
 
+// Futuristic sharp text styling
 val HackerFont = FontFamily.Monospace
 
-val Typography = androidx.compose.material3.Typography(
+val Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = HackerFont,
         fontWeight = FontWeight.Normal,

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
+// Dark Theme Colors
 val DarkColorScheme = darkColorScheme(
     primary = NeonGreen,
     secondary = DarkGray,
