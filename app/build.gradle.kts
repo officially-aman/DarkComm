@@ -17,6 +17,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
     }
 
     buildTypes {
@@ -28,15 +32,22 @@ android {
             )
         }
     }
+
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions {
-        jvmTarget = "11"
+        jvmTarget = "17"
     }
     buildFeatures {
         compose = true
+    }
+
+    packaging {
+        resources.excludes.add("META-INF/AL2.0")
+        resources.excludes.add("META-INF/LGPL2.1")
+        jniLibs.useLegacyPackaging = true
     }
 }
 
@@ -58,12 +69,43 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 
-    implementation ("androidx.navigation:navigation-compose:2.8.8")
-
-    implementation ("androidx.navigation:navigation-compose:2.8.8")
-
-    // Encryption (libsodium for secure key exchange)
-    implementation(libs.lazysodium.android)
+//    implementation ("androidx.navigation:navigation-compose:2.8.8")
+//
+//    implementation ("androidx.navigation:navigation-compose:2.8.8")
+//
+//    // Encryption (libsodium for secure key exchange)
+//    implementation(libs.lazysodium.android)
+//
+//    // Secure Local Database (Room + SQLCipher)
+//    implementation(libs.androidx.room.runtime)
+//    implementation(libs.androidx.room.ktx)
+//    kapt(libs.androidx.room.compiler)
+//    implementation("net.zetetic:android-database-sqlcipher:4.5.3")
+//
+//    // WebRTC for P2P Messaging
+////    implementation("com.infobip:google-webrtc:1.0.0035529")
+////    implementation("org.webrtc:google-webrtc:1.0.32006")
+//    implementation(files("libs/libwebrtc-123.0.0.aar"))
+////    implementation("org.webrtc:google-webrtc:1.0.32006")
+//
+//
+//    // File Picker (SAF - Storage Access Framework)
+//    implementation(libs.androidx.documentfile)
+//
+//    // QR Code Alternative (Optional)
+//    implementation(libs.core)
+//
+//    // Libsodium
+//    implementation("com.goterl:lazysodium-android:5.0.2")
+//    // Java Native Access (JNA) - Required for LazySodium to work
+//    implementation("net.java.dev.jna:jna:5.14.0")
+//    implementation("net.java.dev.jna:jna-platform:5.14.0")
+//
+//    implementation ("org.apache.commons:commons-io:1.3.2")
+//
+//    implementation("com.google.crypto.tink:tink-android:1.9.0")
+    // Navigation
+    implementation("androidx.navigation:navigation-compose:2.8.8")
 
     // Secure Local Database (Room + SQLCipher)
     implementation(libs.androidx.room.runtime)
@@ -72,11 +114,7 @@ dependencies {
     implementation("net.zetetic:android-database-sqlcipher:4.5.3")
 
     // WebRTC for P2P Messaging
-//    implementation("com.infobip:google-webrtc:1.0.0035529")
-//    implementation("org.webrtc:google-webrtc:1.0.32006")
     implementation(files("libs/libwebrtc-123.0.0.aar"))
-//    implementation("org.webrtc:google-webrtc:1.0.32006")
-
 
     // File Picker (SAF - Storage Access Framework)
     implementation(libs.androidx.documentfile)
@@ -84,6 +122,10 @@ dependencies {
     // QR Code Alternative (Optional)
     implementation(libs.core)
 
-    // Libsodium
-    implementation("com.goterl:lazysodium-android:5.0.2")
+    // Encryption (Tink instead of Libsodium)
+    implementation("com.google.crypto.tink:tink-android:1.9.0")
+
+    // Apache Commons IO
+    implementation("org.apache.commons:commons-io:1.3.2")
+
 }
