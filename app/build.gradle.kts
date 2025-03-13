@@ -127,5 +127,7 @@ dependencies {
 
     // Apache Commons IO
     implementation("org.apache.commons:commons-io:1.3.2")
+    implementation(platform("androidx.compose:compose-bom:2023.08.00"))
+    implementation("androidx.compose.material:material-icons-extended")
 
 }
