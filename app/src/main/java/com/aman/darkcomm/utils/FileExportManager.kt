@@ -2,44 +2,19 @@ package com.aman.darkcomm.network
 
 import android.content.Context
 import android.net.Uri
-import com.aman.darkcomm.utils.UserIdManager
-import com.google.crypto.tink.Aead
-import com.google.crypto.tink.KeysetHandle
-import com.google.crypto.tink.aead.AeadConfig
-import com.google.crypto.tink.aead.AeadKeyTemplates
-import org.apache.commons.io.IOUtils
-import java.nio.charset.StandardCharsets
+import com.aman.darkcomm.utils.EncryptionUtil
+import java.io.OutputStreamWriter
 
 object FileExportManager {
 
-    init {
-        AeadConfig.register() // Register AEAD encryption
-    }
+    fun exportConnectionData(context: Context, uri: Uri, userId: String) {
+        val encryptedData = EncryptionUtil.encryptData(userId)
 
-    fun exportConnectionFile(context: Context, uri: Uri): Boolean {
-        val uniqueId = UserIdManager.getOrCreateUserId(context)
-        val keysetHandle = generateEncryptionKey()
-        val aead = keysetHandle.getPrimitive(Aead::class.java)
-
-        return try {
-            val encryptedData = encrypt(uniqueId, aead)
-            context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                outputStream.write(encryptedData)
-                true
-            } ?: false
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
+        context.contentResolver.openOutputStream(uri)?.use { outputStream ->
+            val writer = OutputStreamWriter(outputStream)
+            writer.write(encryptedData)
+            writer.close()
         }
-    }
-
-    private fun encrypt(data: String, aead: Aead): ByteArray {
-        val associatedData = "DarkCommConnection".toByteArray()
-        return aead.encrypt(data.toByteArray(StandardCharsets.UTF_8), associatedData)
-    }
-
-    private fun generateEncryptionKey(): KeysetHandle {
-        return KeysetHandle.generateNew(AeadKeyTemplates.AES256_GCM)
     }
 }
 

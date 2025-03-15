@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.*
 
 @SuppressLint("ContextCastToActivity")
+@OptIn(ExperimentalMaterial3Api::class) // ✅ Fix for experimental API
 @Composable
 fun MainScreen() {
     val navController = rememberNavController()
@@ -38,11 +39,13 @@ fun MainScreen() {
         NavHost(
             navController = navController,
             startDestination = "home",
-            modifier = Modifier.fillMaxSize().padding(paddingValues)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
         ) {
             composable("home") { HomeScreen() }
             composable("call") { CallScreen() }
-            composable("settings") { SettingsScreen() }
+            composable("settings") { SettingsScreen() } // ✅ Fix applied
         }
     }
 }

@@ -3,140 +3,113 @@ package com.aman.darkcomm.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy  // <-- Add this import
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.aman.darkcomm.network.FileExportManager
-import com.aman.darkcomm.network.FileImportManager
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import com.aman.darkcomm.network.WebRTCManager
+import com.aman.darkcomm.utils.QRCodeGenerator
 import com.aman.darkcomm.utils.UserIdManager
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
+@ExperimentalMaterial3Api
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
-    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    var userId by remember { mutableStateOf(UserIdManager.getOrCreateUserId(context)) }
-    var importedUserId by remember { mutableStateOf<String?>(null) }
+    val webrtcManager = remember { WebRTCManager(context) }
 
-    val exportFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        uri?.let { FileExportManager.exportConnectionFile(context, it) }
-    }
+    var uniqueId by remember { mutableStateOf(UserIdManager.getOrCreateUserId(context)) }
+    var enteredUserId by remember { mutableStateOf("") }
+    var connectedUserId by remember { mutableStateOf<String?>(null) }
+    var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
-    val importFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let {
-            importedUserId = FileImportManager.importConnectionFile(context, it)
+    // QR Code Scanner
+    val scanQrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        if (result.contents != null) {
+            connectedUserId = result.contents
+            showToast(context, "✅ Connection Request from ${result.contents}")
+            Log.i("DarkComm", "Scanned QR for user: ${result.contents}")
+            webrtcManager.initiateConnection(result.contents)
+        } else {
+            showToast(context, "❌ QR Scan Failed")
         }
     }
 
-    Box(
+    // Generate QR Code
+    LaunchedEffect(uniqueId) {
+        qrBitmap = QRCodeGenerator.generateQRCode(uniqueId)
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF000000), Color(0xFF0F0F0F))
-                )
-            ),
-        contentAlignment = Alignment.Center
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Your Unique ID:",
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+        Text("Your Unique ID:", color = Color.Green)
+        Text(uniqueId, fontWeight = FontWeight.Bold, color = Color.Green)
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = userId,
-                            color = Color(0xFF00FF00),
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        IconButton(
-                            onClick = {
-                                val clip = ClipData.newPlainText("User ID", userId)
-                                clipboardManager.setPrimaryClip(clip)
-                                Toast.makeText(context, "ID Copied!", Toast.LENGTH_SHORT).show()
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ContentCopy,  // Now this should work
-                                contentDescription = "Copy ID",
-                                tint = Color.White
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(20.dp))
+        Button(onClick = { copyToClipboard(context, uniqueId) }) {
+            Icon(imageVector = Icons.Default.ContentCopy, contentDescription = "Copy")
+            Text("Copy ID")
+        }
 
-            Button(
-                onClick = { exportFileLauncher.launch("darkcomm_connection.txt") },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009688)),
-                modifier = Modifier.fillMaxWidth(0.8f)
-            ) {
-                Text("Export Connection File", color = Color.White, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(10.dp))
+        qrBitmap?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = "QR Code",
+                modifier = Modifier
+                    .size(200.dp)
+                    .padding(10.dp)
+                    .background(Color.White, shape = RoundedCornerShape(10.dp))
+                    .clickable { copyToClipboard(context, uniqueId) }
+            )
+        }
 
-            Button(
-                onClick = { importFileLauncher.launch(arrayOf("text/plain")) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF673AB7)),
-                modifier = Modifier.fillMaxWidth(0.8f)
-            ) {
-                Text("Import Connection File", color = Color.White, fontWeight = FontWeight.Bold)
-            }
+        Button(onClick = { scanQrLauncher.launch(ScanOptions()) }) {
+            Text("Scan QR Code to Connect")
+        }
 
-            importedUserId?.let {
-                Spacer(modifier = Modifier.height(20.dp))
-                Text(
-                    "Imported User ID: $it",
-                    color = Color.Cyan,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+        connectedUserId?.let {
+            Text("Connected to: $it", color = Color.Cyan, fontWeight = FontWeight.Bold)
         }
     }
 }
 
-@Preview(showBackground = true)
+fun showToast(context: Context, message: String) {
+    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+}
+
+fun copyToClipboard(context: Context, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = ClipData.newPlainText("User ID", text)
+    clipboard.setPrimaryClip(clip)
+    showToast(context, "Copied to clipboard!")
+}
+
+@ExperimentalMaterial3Api
 @Composable
+@Preview(showBackground = true)
 fun SettingsScreenPreview() {
     SettingsScreen()
 }
